@@ -50,6 +50,32 @@ def _where_sql(conditions: list[str]) -> str:
     return "WHERE " + " AND ".join(conditions) if conditions else ""
 
 
+def _department_code_from_cp(station_alias: str = "s") -> str:
+    cp = f"{station_alias}.cp"
+    return (
+        "CASE "
+        f"WHEN {cp} IS NULL OR {cp} = '' THEN NULL "
+        f"WHEN substr({cp}, 1, 3) IN ('971', '972', '973', '974', '976') "
+        f"THEN substr({cp}, 1, 3) "
+        f"WHEN substr({cp}, 1, 2) = '20' THEN "
+        f"CASE WHEN substr({cp}, 1, 3) IN ('200', '201') THEN '2A' ELSE '2B' END "
+        f"ELSE substr({cp}, 1, 2) "
+        "END"
+    )
+
+
+def _geo_join(database: Database, station_alias: str = "s") -> str:
+    t = _tables(database)
+    department_code = _department_code_from_cp(station_alias)
+    return (
+        f"LEFT JOIN {t['departement']} d ON ("
+        f"d.id = {station_alias}.departement_id "
+        f"OR ({station_alias}.departement_id IS NULL AND d.num_dep = {department_code})"
+        ") "
+        f"LEFT JOIN {t['region']} r ON r.id = d.region_id"
+    )
+
+
 def _station_conditions(
     database: Database,
     filters: QueryFilters,
@@ -135,15 +161,20 @@ def _normalize_coordinate(value):
     return numeric
 
 
+def _add_station_labels(rows: list[dict], id_key: str = "id") -> list[dict]:
+    for row in rows:
+        if row.get("ville") in (None, ""):
+            row["ville_label"] = f"Station #{row[id_key]}"
+        else:
+            row["ville_label"] = row["ville"]
+    return rows
+
+
 def _normalize_station_rows(rows: list[dict]) -> list[dict]:
     for row in rows:
         row["latitude"] = _normalize_coordinate(row.get("latitude"))
         row["longitude"] = _normalize_coordinate(row.get("longitude"))
-        if row.get("ville") in (None, ""):
-            row["ville_label"] = f"Station #{row['id']}"
-        else:
-            row["ville_label"] = row["ville"]
-    return rows
+    return _add_station_labels(rows)
 
 
 def check_connection(database: Database) -> None:
@@ -204,8 +235,7 @@ def get_kpis(database: Database, filters: QueryFilters) -> dict:
         f"""
         SELECT COUNT(*) AS station_count
         FROM {t['station']} s
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(station_conditions)}
         """,
         params,
@@ -220,8 +250,7 @@ def get_kpis(database: Database, filters: QueryFilters) -> dict:
         FROM {t['prix']} p
         JOIN {t['carburant']} c ON c.id = p.carburant_id
         JOIN {t['station']} s ON s.id = p.station_id
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(price_conditions)}
         """,
         params,
@@ -233,8 +262,7 @@ def get_kpis(database: Database, filters: QueryFilters) -> dict:
         FROM {t['rupture']} ru
         JOIN {t['carburant']} c ON c.id = ru.carburant_id
         JOIN {t['station']} s ON s.id = ru.station_id
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(rupture_conditions)}
         """,
         params,
@@ -271,8 +299,7 @@ def get_price_summary(database: Database, filters: QueryFilters) -> list[dict]:
         FROM {t['prix']} p
         JOIN {t['carburant']} c ON c.id = p.carburant_id
         JOIN {t['station']} s ON s.id = p.station_id
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(conditions)}
         GROUP BY c.id, c.nom
         ORDER BY c.nom
@@ -297,8 +324,7 @@ def get_price_by_region(database: Database, filters: QueryFilters) -> list[dict]
         FROM {t['prix']} p
         JOIN {t['carburant']} c ON c.id = p.carburant_id
         JOIN {t['station']} s ON s.id = p.station_id
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(conditions)}
         GROUP BY r.nom_region, c.nom
         ORDER BY r.nom_region, c.nom
@@ -323,8 +349,7 @@ def get_price_history(database: Database, filters: QueryFilters, limit: int = 18
         FROM {t['prix']} p
         JOIN {t['carburant']} c ON c.id = p.carburant_id
         JOIN {t['station']} s ON s.id = p.station_id
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(conditions)}
         GROUP BY {day_expr}, c.nom
         ORDER BY {day_expr} DESC, c.nom
@@ -347,8 +372,7 @@ def get_station_distribution(database: Database, filters: QueryFilters) -> list[
             COALESCE(r.nom_region, 'Non renseignee') AS region,
             COUNT(DISTINCT s.id) AS station_count
         FROM {t['station']} s
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_price_join(database, filters)}
         {_where_sql(conditions)}
         GROUP BY r.nom_region
@@ -375,15 +399,14 @@ def get_latest_prices(database: Database, filters: QueryFilters, limit: int = 12
         FROM {t['prix']} p
         JOIN {t['carburant']} c ON c.id = p.carburant_id
         JOIN {t['station']} s ON s.id = p.station_id
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(conditions)}
         ORDER BY p.maj DESC
         LIMIT :limit
         """,
         {**filters.as_params(), "limit": limit},
     )
-    return rows
+    return _add_station_labels(rows, id_key="station_id")
 
 
 def search_stations(
@@ -400,8 +423,7 @@ def search_stations(
 
     from_sql = f"""
         FROM {t['station']} s
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_price_join(database, filters)}
         {_where_sql(conditions)}
     """
@@ -462,8 +484,7 @@ def get_station_detail(database: Database, station_id: int) -> dict | None:
             d.num_dep,
             COALESCE(r.nom_region, 'Non renseignee') AS region
         FROM {t['station']} s
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         WHERE s.id = :station_id
         """,
         {"station_id": station_id},
@@ -542,8 +563,7 @@ def get_rupture_summary(database: Database, filters: QueryFilters) -> list[dict]
         FROM {t['rupture']} ru
         JOIN {t['carburant']} c ON c.id = ru.carburant_id
         JOIN {t['station']} s ON s.id = ru.station_id
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(conditions)}
         GROUP BY c.nom, COALESCE(NULLIF(ru.type, ''), 'Non renseigne')
         ORDER BY ruptures DESC, c.nom
@@ -565,8 +585,7 @@ def get_ruptures_by_region(database: Database, filters: QueryFilters) -> list[di
         FROM {t['rupture']} ru
         JOIN {t['carburant']} c ON c.id = ru.carburant_id
         JOIN {t['station']} s ON s.id = ru.station_id
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(conditions)}
         GROUP BY r.nom_region, c.nom
         ORDER BY ruptures DESC, region, c.nom
@@ -588,8 +607,7 @@ def search_ruptures(
         FROM {t['rupture']} ru
         JOIN {t['carburant']} c ON c.id = ru.carburant_id
         JOIN {t['station']} s ON s.id = ru.station_id
-        LEFT JOIN {t['departement']} d ON d.id = s.departement_id
-        LEFT JOIN {t['region']} r ON r.id = d.region_id
+        {_geo_join(database)}
         {_where_sql(conditions)}
     """
     total_row = _one(
@@ -619,7 +637,7 @@ def search_ruptures(
     )
     total = total_row["total"] if total_row else 0
     return {
-        "rows": rows,
+        "rows": _add_station_labels(rows, id_key="station_id"),
         "total": total,
         "page": page,
         "per_page": per_page,

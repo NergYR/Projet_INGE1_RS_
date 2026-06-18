@@ -59,7 +59,7 @@
           {% for row in result.rows %}
           <tr>
             <td><a href="{{ url_for('station_detail', station_id=row.station_id) }}">#{{ row.station_id }}</a></td>
-            <td>{{ row.ville }} {{ row.cp }}</td>
+            <td>{{ row.ville_label }} {{ row.cp }}</td>
             <td>{{ row.carburant }}</td>
             <td>{{ row.type_rupture }}</td>
             <td>{{ row.debut|short_date }}</td>

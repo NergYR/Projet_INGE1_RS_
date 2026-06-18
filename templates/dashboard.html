@@ -91,7 +91,7 @@
         <tbody>
           {% for row in latest_prices %}
           <tr>
-            <td><a href="{{ url_for('station_detail', station_id=row.station_id) }}">{{ row.ville }} {{ row.cp }}</a></td>
+            <td><a href="{{ url_for('station_detail', station_id=row.station_id) }}">{{ row.ville_label }} {{ row.cp }}</a></td>
             <td>{{ row.carburant }}</td>
             <td>{{ row.valeur|price }}</td>
             <td>{{ row.maj|short_date }}</td>

@@ -82,6 +82,15 @@ def test_station_population_is_rendered_as_value(client):
     assert b"built-in method pop" not in response.data
 
 
+def test_station_detail_falls_back_to_department_from_postcode(client):
+    response = client.get("/stations/56700003")
+    assert response.status_code == 200
+    assert b"Station #56700003 56700" in response.data
+    assert b"None 56700" not in response.data
+    assert b"Morbihan" in response.data
+    assert b"Bretagne" in response.data
+
+
 def test_station_map_uses_readable_hover_labels(client):
     response = client.get("/stations")
     assert response.status_code == 200
