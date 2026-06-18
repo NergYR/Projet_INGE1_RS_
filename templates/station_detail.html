@@ -18,7 +18,7 @@
       <dt>Region</dt>
       <dd>{{ detail.station.region }}</dd>
       <dt>Population</dt>
-      <dd>{{ detail.station.pop or '-' }}</dd>
+      <dd>{{ detail.station.population_type|population }}</dd>
       <dt>Coordonnees</dt>
       <dd>{{ detail.station.latitude or '-' }}, {{ detail.station.longitude or '-' }}</dd>
     </dl>

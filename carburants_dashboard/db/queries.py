@@ -139,6 +139,10 @@ def _normalize_station_rows(rows: list[dict]) -> list[dict]:
     for row in rows:
         row["latitude"] = _normalize_coordinate(row.get("latitude"))
         row["longitude"] = _normalize_coordinate(row.get("longitude"))
+        if row.get("ville") in (None, ""):
+            row["ville_label"] = f"Station #{row['id']}"
+        else:
+            row["ville_label"] = row["ville"]
     return rows
 
 
@@ -414,7 +418,7 @@ def search_stations(
             s.adresse,
             s.ville,
             s.cp,
-            s.pop,
+            s.pop AS population_type,
             s.latitude,
             s.longitude,
             COALESCE(d.dep_name, 'Non renseigne') AS departement,
@@ -451,7 +455,7 @@ def get_station_detail(database: Database, station_id: int) -> dict | None:
             s.adresse,
             s.ville,
             s.cp,
-            s.pop,
+            s.pop AS population_type,
             s.latitude,
             s.longitude,
             COALESCE(d.dep_name, 'Non renseigne') AS departement,

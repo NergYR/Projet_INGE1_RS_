@@ -137,22 +137,37 @@ def station_map_chart(rows: list[dict]) -> str:
     if not valid_rows:
         return _empty_chart()
     df = pd.DataFrame(valid_rows)
+    df["station_label"] = df["ville_label"].fillna(df["id"].map(lambda value: f"Station #{value}"))
+    df["code_postal"] = df["cp"].fillna("-")
+    df["departement_label"] = df["departement"].fillna("Non renseigne")
+    df["region_label"] = df["region"].fillna("Non renseignee")
+    df["prix_min_label"] = df["prix_min"].apply(
+        lambda value: "-" if pd.isna(value) else f"{value:.3f} EUR/L"
+    )
     fig = px.scatter_geo(
         df,
         lat="latitude",
         lon="longitude",
-        hover_name="ville",
-        hover_data={
-            "cp": True,
-            "departement": True,
-            "region": True,
-            "prix_min": ":.3f",
-            "latitude": False,
-            "longitude": False,
-        },
+        hover_name="station_label",
+        custom_data=[
+            "code_postal",
+            "departement_label",
+            "region_label",
+            "prix_min_label",
+        ],
         color="region",
         color_discrete_sequence=COLOR_SEQUENCE,
         title="Stations geolocalisees",
+    )
+    fig.update_traces(
+        hovertemplate=(
+            "<b>%{hovertext}</b>"
+            "<br>Code postal: %{customdata[0]}"
+            "<br>Departement: %{customdata[1]}"
+            "<br>Region: %{customdata[2]}"
+            "<br>Prix min: %{customdata[3]}"
+            "<extra></extra>"
+        )
     )
     fig.update_geos(
         scope="europe",

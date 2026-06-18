@@ -46,6 +46,16 @@ def create_app(test_config: dict | None = None) -> Flask:
         text = str(value)
         return text[:10] if len(text) >= 10 else text
 
+    @app.template_filter("population")
+    def format_population(value):
+        labels = {
+            "R": "Rurale",
+            "A": "Autoroute",
+        }
+        if value is None or value == "":
+            return "-"
+        return labels.get(str(value), str(value))
+
     @app.context_processor
     def inject_common() -> dict:
         def url_with_page(page: int) -> str:

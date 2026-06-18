@@ -73,3 +73,17 @@ def test_api_stations(client):
     payload = response.get_json()
     assert "rows" in payload
     assert "total" in payload
+
+
+def test_station_population_is_rendered_as_value(client):
+    response = client.get("/stations/44600010")
+    assert response.status_code == 200
+    assert b"Rurale" in response.data
+    assert b"built-in method pop" not in response.data
+
+
+def test_station_map_uses_readable_hover_labels(client):
+    response = client.get("/stations")
+    assert response.status_code == 200
+    assert b"Code postal:" in response.data
+    assert b"Prix min:" in response.data
