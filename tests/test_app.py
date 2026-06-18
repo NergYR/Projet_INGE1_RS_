@@ -1,0 +1,75 @@
+from pathlib import Path
+
+import pytest
+
+from carburants_dashboard import create_app
+
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+LOCAL_DB = ROOT_DIR / "carburants.db"
+
+
+@pytest.fixture()
+def app():
+    return create_app(
+        {
+            "TESTING": True,
+            "DATABASE_URL": f"sqlite:///{LOCAL_DB}",
+            "SECRET_KEY": "test",
+        }
+    )
+
+
+@pytest.fixture()
+def client(app):
+    return app.test_client()
+
+
+def test_health_check(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "ok"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/prix",
+        "/stations",
+        "/stations/1000001",
+        "/ruptures",
+    ],
+)
+def test_main_routes_render(client, path):
+    response = client.get(path)
+    assert response.status_code == 200
+    assert b"Carburants" in response.data
+
+
+def test_filters_are_accepted(client):
+    response = client.get(
+        "/prix",
+        query_string={
+            "carburant_id": "1",
+            "region_id": "1",
+            "date_start": "2024-01-01",
+            "date_end": "2026-12-31",
+        },
+    )
+    assert response.status_code == 200
+
+
+def test_api_departements(client):
+    response = client.get("/api/departements", query_string={"region_id": "1"})
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert isinstance(payload, list)
+
+
+def test_api_stations(client):
+    response = client.get("/api/stations", query_string={"ville": "Bourg"})
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert "rows" in payload
+    assert "total" in payload

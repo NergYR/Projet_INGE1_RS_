@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+
+{% block title %}Ruptures - {{ app_name }}{% endblock %}
+{% block heading %}Ruptures{% endblock %}
+
+{% block content %}
+{{ ui.filter_form(filters, options, show_dates=True, show_service=True) }}
+
+<section class="grid two-cols">
+  <article class="panel chart-panel">{{ charts.summary|safe }}</article>
+  <article class="panel chart-panel">{{ charts.by_region|safe }}</article>
+</section>
+
+<section class="grid two-cols">
+  <article class="panel">
+    <div class="panel-heading"><h2>Par carburant</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Carburant</th>
+            <th>Type</th>
+            <th>Ruptures</th>
+            <th>Ouvertes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in summary %}
+          <tr>
+            <td>{{ row.carburant }}</td>
+            <td>{{ row.type_rupture }}</td>
+            <td>{{ row.ruptures|number }}</td>
+            <td>{{ row.ruptures_ouvertes|number }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-cell">Aucune rupture</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading"><h2>{{ result.total|number }} evenements</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Station</th>
+            <th>Ville</th>
+            <th>Carburant</th>
+            <th>Type</th>
+            <th>Debut</th>
+            <th>Fin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in result.rows %}
+          <tr>
+            <td><a href="{{ url_for('station_detail', station_id=row.station_id) }}">#{{ row.station_id }}</a></td>
+            <td>{{ row.ville }} {{ row.cp }}</td>
+            <td>{{ row.carburant }}</td>
+            <td>{{ row.type_rupture }}</td>
+            <td>{{ row.debut|short_date }}</td>
+            <td>{{ row.fin|short_date }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty-cell">Aucun evenement</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ ui.pagination(result) }}
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+
+{% block title %}Synthese - {{ app_name }}{% endblock %}
+{% block heading %}Synthese{% endblock %}
+
+{% block content %}
+{{ ui.filter_form(filters, options, show_dates=False, show_service=True) }}
+
+<section class="metric-grid">
+  <article class="metric-card">
+    <span>Stations</span>
+    <strong>{{ kpis.station_count|number }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>Carburants</span>
+    <strong>{{ kpis.fuel_count|number }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>Prix</span>
+    <strong>{{ kpis.price_count|number }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>Prix moyen</span>
+    <strong>{{ kpis.average_price|price }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>Ruptures</span>
+    <strong>{{ kpis.rupture_count|number }}</strong>
+  </article>
+  <article class="metric-card">
+    <span>Derniere maj</span>
+    <strong>{{ kpis.last_price_update|short_date }}</strong>
+  </article>
+</section>
+
+<section class="grid two-cols">
+  <article class="panel chart-panel">{{ charts.price_summary|safe }}</article>
+  <article class="panel chart-panel">{{ charts.station_distribution|safe }}</article>
+</section>
+
+<section class="grid two-cols">
+  <article class="panel">
+    <div class="panel-heading">
+      <h2>Prix par carburant</h2>
+      <a href="{{ url_for('prices') }}" class="text-link">Voir les prix</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Carburant</th>
+            <th>Obs.</th>
+            <th>Moyen</th>
+            <th>Min</th>
+            <th>Max</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in price_summary %}
+          <tr>
+            <td>{{ row.carburant }}</td>
+            <td>{{ row.observations|number }}</td>
+            <td>{{ row.prix_moyen|price }}</td>
+            <td>{{ row.prix_min|price }}</td>
+            <td>{{ row.prix_max|price }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">Aucune donnee</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <h2>Dernieres mises a jour</h2>
+      <a href="{{ url_for('stations') }}" class="text-link">Voir les stations</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ville</th>
+            <th>Carburant</th>
+            <th>Prix</th>
+            <th>Maj</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in latest_prices %}
+          <tr>
+            <td><a href="{{ url_for('station_detail', station_id=row.station_id) }}">{{ row.ville }} {{ row.cp }}</a></td>
+            <td>{{ row.carburant }}</td>
+            <td>{{ row.valeur|price }}</td>
+            <td>{{ row.maj|short_date }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-cell">Aucune donnee</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+{% endblock %}

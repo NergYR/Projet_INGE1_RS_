@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+
+{% block title %}Prix - {{ app_name }}{% endblock %}
+{% block heading %}Prix{% endblock %}
+
+{% block content %}
+{{ ui.filter_form(filters, options, show_dates=True, show_service=True) }}
+
+<section class="grid two-cols">
+  <article class="panel chart-panel">{{ charts.summary|safe }}</article>
+  <article class="panel chart-panel">{{ charts.history|safe }}</article>
+</section>
+
+<section class="panel chart-panel">{{ charts.by_region|safe }}</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <h2>Statistiques</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Carburant</th>
+          <th>Observations</th>
+          <th>Prix moyen</th>
+          <th>Prix min</th>
+          <th>Prix max</th>
+          <th>Derniere maj</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in summary %}
+        <tr>
+          <td>{{ row.carburant }}</td>
+          <td>{{ row.observations|number }}</td>
+          <td>{{ row.prix_moyen|price }}</td>
+          <td>{{ row.prix_min|price }}</td>
+          <td>{{ row.prix_max|price }}</td>
+          <td>{{ row.derniere_maj|short_date }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-cell">Aucune donnee</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

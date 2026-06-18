@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+
+{% block title %}Stations - {{ app_name }}{% endblock %}
+{% block heading %}Stations{% endblock %}
+
+{% block content %}
+{{ ui.filter_form(filters, options, show_dates=True, show_service=True) }}
+
+<section class="panel chart-panel">{{ charts.map|safe }}</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <h2>{{ result.total|number }} stations</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Station</th>
+          <th>Ville</th>
+          <th>Departement</th>
+          <th>Region</th>
+          <th>Prix min</th>
+          <th>Maj</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in result.rows %}
+        <tr>
+          <td><a href="{{ url_for('station_detail', station_id=row.id) }}">#{{ row.id }}</a></td>
+          <td>{{ row.ville }} {{ row.cp }}</td>
+          <td>{{ row.departement }}</td>
+          <td>{{ row.region }}</td>
+          <td>{{ row.prix_min|price }}</td>
+          <td>{{ row.derniere_maj|short_date }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-cell">Aucune station</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ ui.pagination(result) }}
+</section>
+{% endblock %}

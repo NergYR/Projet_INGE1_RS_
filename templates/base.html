@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="{{ url_for('plotly_bundle') }}"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="{{ url_for('dashboard') }}">
+          <span class="brand-mark">C</span>
+          <span>{{ app_name }}</span>
+        </a>
+        <nav class="nav">
+          <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">Synthese</a>
+          <a href="{{ url_for('prices') }}" class="{{ 'active' if request.endpoint == 'prices' else '' }}">Prix</a>
+          <a href="{{ url_for('stations') }}" class="{{ 'active' if request.endpoint in ['stations', 'station_detail'] else '' }}">Stations</a>
+          <a href="{{ url_for('ruptures') }}" class="{{ 'active' if request.endpoint == 'ruptures' else '' }}">Ruptures</a>
+        </nav>
+        <div class="source-pill">{{ database_label }}</div>
+      </aside>
+
+      <div class="content-shell">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">{% block eyebrow %}Analyse carburants{% endblock %}</p>
+            <h1>{% block heading %}Dashboard{% endblock %}</h1>
+          </div>
+        </header>
+
+        <main>
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>

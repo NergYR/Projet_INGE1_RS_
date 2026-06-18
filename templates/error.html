@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Erreur - {{ app_name }}{% endblock %}
+{% block heading %}Erreur base de donnees{% endblock %}
+
+{% block content %}
+<section class="panel state-panel">
+  <h2>Connexion impossible</h2>
+  <p>{{ error }}</p>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Introuvable - {{ app_name }}{% endblock %}
+{% block heading %}Introuvable{% endblock %}
+
+{% block content %}
+<section class="panel state-panel">
+  <h2>{{ entity|capitalize }} introuvable</h2>
+  <a class="button secondary" href="{{ url_for('dashboard') }}">Retour au dashboard</a>
+</section>
+{% endblock %}

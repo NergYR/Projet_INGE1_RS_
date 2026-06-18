@@ -1,0 +1,88 @@
+{% macro filter_form(filters, options, show_dates=True, show_service=True, show_fuel=True) %}
+<form class="filter-panel" method="get" data-filter-form>
+  {% if show_fuel %}
+  <label>
+    <span>Carburant</span>
+    <select name="carburant_id">
+      <option value="">Tous</option>
+      {% for carburant in options.carburants %}
+      <option value="{{ carburant.id }}" {{ 'selected' if filters.carburant_id == carburant.id else '' }}>{{ carburant.nom }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+
+  <label>
+    <span>Region</span>
+    <select name="region_id" data-region-select>
+      <option value="">Toutes</option>
+      {% for region in options.regions %}
+      <option value="{{ region.id }}" {{ 'selected' if filters.region_id == region.id else '' }}>{{ region.nom_region }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>
+    <span>Departement</span>
+    <select name="departement_id" data-departement-select data-selected="{{ filters.departement_id or '' }}">
+      <option value="">Tous</option>
+      {% for departement in options.departements %}
+      <option value="{{ departement.id }}" data-region-id="{{ departement.region_id }}" {{ 'selected' if filters.departement_id == departement.id else '' }}>
+        {{ departement.num_dep }} - {{ departement.dep_name }}
+      </option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>
+    <span>Ville</span>
+    <input type="search" name="ville" value="{{ filters.ville or '' }}" placeholder="Ex: Lyon">
+  </label>
+
+  {% if show_service %}
+  <label>
+    <span>Service</span>
+    <select name="service_id">
+      <option value="">Tous</option>
+      {% for service in options.services %}
+      <option value="{{ service.id }}" {{ 'selected' if filters.service_id == service.id else '' }}>{{ service.nom }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+
+  {% if show_dates %}
+  <label>
+    <span>Debut</span>
+    <input type="date" name="date_start" value="{{ filters.date_start or '' }}">
+  </label>
+  <label>
+    <span>Fin</span>
+    <input type="date" name="date_end" value="{{ filters.date_end or '' }}">
+  </label>
+  {% endif %}
+
+  <div class="filter-actions">
+    <button class="button primary" type="submit">Appliquer</button>
+    <a class="button secondary" href="{{ request.path }}">Reinitialiser</a>
+  </div>
+</form>
+{% endmacro %}
+
+{% macro pagination(result) %}
+{% if result.pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  {% if result.page > 1 %}
+  <a class="button secondary" href="{{ url_with_page(result.page - 1) }}">Precedent</a>
+  {% else %}
+  <span class="button secondary disabled">Precedent</span>
+  {% endif %}
+  <span class="page-state">Page {{ result.page }} / {{ result.pages }}</span>
+  {% if result.page < result.pages %}
+  <a class="button secondary" href="{{ url_with_page(result.page + 1) }}">Suivant</a>
+  {% else %}
+  <span class="button secondary disabled">Suivant</span>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
